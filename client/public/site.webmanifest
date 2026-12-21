@@ -1,0 +1,13 @@
+{
+  "name": "Inkwell Notes",
+  "short_name": "Inkwell",
+  "description": "Private rich-text notes with real-time sync.",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#16171d",
+  "theme_color": "#16171d",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
