@@ -28,7 +28,7 @@ export default function Signup() {
     const { confirm: _confirm, ...data } = form;
     const result = await dispatch(register(data));
     if (register.fulfilled.match(result)) {
-      toast.success('Account created. Welcome to Inkwell!');
+      toast.success('Account created. Welcome to Notarang!');
       navigate('/dashboard', { replace: true });
     } else if (result.payload?.details) {
       setErrors(detailsToErrors(result.payload.details));
@@ -38,7 +38,7 @@ export default function Signup() {
   return (
     <AuthLayout title="Create your notebook" subtitle="Free forever. Takes less than a minute."
       footer={<>Already have an account? <Link to="/login">Log in</Link></>}>
-      <Seo title="Sign up" path="/signup" description="Create a free Inkwell Notes account and start writing private, rich-text notes." />
+      <Seo title="Sign up" path="/signup" description="Create a free Notarang account and start writing private, rich-text notes." />
       <form onSubmit={onSubmit} noValidate className="auth-form">
         {error && !error.details && <div className="alert alert-error" role="alert">{error.message}</div>}
         <FormField label="Full name" name="name" autoComplete="name" value={form.name} onChange={update} error={errors.name} placeholder="Ayesha Khan" />

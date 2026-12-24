@@ -14,7 +14,7 @@ const FEATURES = [
 ];
 
 const FAQ = [
-  { q: 'Is Inkwell free to use?', a: 'Yes. Create an account and start writing. There are no limits on the number of notes.' },
+  { q: 'Is Notarang free to use?', a: 'Yes. Create an account and start writing. There are no limits on the number of notes.' },
   { q: 'Who can read my notes?', a: 'Only you. Every request is authenticated and every query is scoped to your account.' },
   { q: 'Can I move my notes elsewhere?', a: 'Export all notes as a JSON file from your dashboard and import them again whenever you like.' },
 ];
@@ -25,7 +25,7 @@ export default function Landing() {
 
   return (
     <div className="landing">
-      <Seo path="/" description="Inkwell is a fast, private notes app with a rich-text editor, tags, pins, instant search, import/export and real-time sync across devices." />
+      <Seo path="/" description="Notarang is a fast, private notes app with a rich-text editor, tags, pins, instant search, import/export and real-time sync across devices." />
       <div className="glow glow-1" aria-hidden="true" />
       <div className="glow glow-2" aria-hidden="true" />
 
@@ -50,7 +50,7 @@ export default function Landing() {
           <p className="eyebrow"><span className="dot" /> Now with real-time sync</p>
           <h1 id="hero-title">Your thoughts,<br /><em>beautifully kept.</em></h1>
           <p className="lede">
-            Inkwell is a calm, dark-mode notebook for ideas, to-dos and everything in between.
+            Notarang is a calm, dark-mode notebook for ideas, to-dos and everything in between.
             Write in rich text, organise with tags and find anything in a keystroke.
           </p>
           <div className="hero-cta">
@@ -58,11 +58,11 @@ export default function Landing() {
             {!signedIn && <Link to="/login" className="btn btn-ghost btn-lg">I have an account</Link>}
           </div>
 
-          <figure className="hero-preview" aria-label="Preview of the Inkwell editor">
+          <figure className="hero-preview" aria-label="Preview of the Notarang editor">
             <div className="window">
               <div className="window-bar">
                 <span className="traffic red" /><span className="traffic yellow" /><span className="traffic green" />
-                <span className="window-title">Sprint retro · Inkwell</span>
+                <span className="window-title">Sprint retro · Notarang</span>
               </div>
               <div className="window-body">
                 <div className="preview-title">Sprint 14 retro ✨</div>
@@ -111,7 +111,7 @@ export default function Landing() {
 
       <footer className="site-footer">
         <Logo compact />
-        <p>© {new Date().getFullYear()} Inkwell Notes. Built with React, Node.js and MySQL.</p>
+        <p>© {new Date().getFullYear()} Notarang. Built with React, Node.js and MySQL.</p>
       </footer>
     </div>
   );

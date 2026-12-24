@@ -1,7 +1,7 @@
 {
-  "name": "inkwell-notes-server",
+  "name": "notarang-server",
   "version": "1.0.0",
-  "description": "Inkwell Notes API: Express + MySQL + Pino + Socket.IO",
+  "description": "Notarang API: Express + MySQL + Pino + Socket.IO",
   "type": "module",
   "main": "src/server.js",
   "scripts": {

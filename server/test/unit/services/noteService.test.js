@@ -87,7 +87,7 @@ describe('noteService', () => {
   it('exports notes without internal ids', async () => {
     noteRepository.findAllByUser.resolves([sampleNote()]);
     const out = await service.exportAll(7);
-    expect(out.app).to.equal('inkwell-notes');
+    expect(out.app).to.equal('notarang');
     expect(out.notes[0]).not.to.have.property('id');
     expect(out.notes[0]).not.to.have.property('userId');
   });

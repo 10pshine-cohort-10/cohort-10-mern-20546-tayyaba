@@ -58,7 +58,7 @@ export const createNoteService = ({ noteRepository, logger, events }) => {
       const notes = await noteRepository.findAllByUser(userId, { sort: 'created' });
       logger.info({ userId, count: notes.length }, 'Notes exported');
       return {
-        app: 'inkwell-notes',
+        app: 'notarang',
         version: 1,
         exportedAt: new Date().toISOString(),
         notes: notes.map(({ title, content, color, isPinned, tags, createdAt, updatedAt }) => ({ title, content, color, isPinned, tags, createdAt, updatedAt })),

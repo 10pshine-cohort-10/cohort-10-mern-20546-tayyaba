@@ -4,4 +4,4 @@ Disallow: /dashboard
 Disallow: /notes/
 Disallow: /profile
 
-Sitemap: https://inkwell-notes.app/sitemap.xml
+Sitemap: https://notarang.app/sitemap.xml

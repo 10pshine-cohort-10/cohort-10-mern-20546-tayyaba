@@ -40,12 +40,12 @@ export const createNoteController = ({ noteService }) => ({
   async exportNotes(req, res) {
     const payload = await noteService.exportAll(req.user.id);
     const stamp = new Date().toISOString().slice(0, 10);
-    res.setHeader('Content-Disposition', `attachment; filename="inkwell-notes-${stamp}.json"`);
+    res.setHeader('Content-Disposition', `attachment; filename="notarang-${stamp}.json"`);
     res.json(payload);
   },
 
   async importNotes(req, res) {
-    if (!req.file) throw AppError.badRequest('Please attach a .json file exported from Inkwell');
+    if (!req.file) throw AppError.badRequest('Please attach a .json file exported from Notarang');
     let parsed;
     try {
       parsed = JSON.parse(req.file.buffer.toString('utf8'));
