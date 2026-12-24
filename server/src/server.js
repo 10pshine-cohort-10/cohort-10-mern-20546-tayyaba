@@ -13,7 +13,7 @@ const start = async () => {
   const httpServer = http.createServer(app);
   attachSockets({ httpServer, authService: services.authService, events, logger, clientOrigin: env.clientOrigin });
 
-  httpServer.listen(env.port, () => logger.info(`Notarang API listening on http://localhost:${env.port}`));
+  httpServer.listen(env.port, () => logger.info(`Bayaz API listening on http://localhost:${env.port}`));
 
   const shutdown = (signal) => {
     logger.info({ signal }, 'Shutting down gracefully');

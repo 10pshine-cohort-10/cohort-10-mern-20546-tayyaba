@@ -32,8 +32,8 @@ export default function Login() {
 
   return (
     <AuthLayout title="Welcome back" subtitle="Log in to pick up where you left off."
-      footer={<>New to Notarang? <Link to="/signup">Create an account</Link></>}>
-      <Seo title="Log in" path="/login" description="Log in to Notarang to access your private rich-text notes." />
+      footer={<>New to Bayaz? <Link to="/signup">Create an account</Link></>}>
+      <Seo title="Log in" path="/login" description="Log in to Bayaz to access your private rich-text notes." />
       <form onSubmit={onSubmit} noValidate className="auth-form">
         {error && <div className="alert alert-error" role="alert">{error.message}</div>}
         <FormField label="Email" name="email" type="email" autoComplete="email" value={form.email} onChange={update} error={errors.email} placeholder="you@example.com" />

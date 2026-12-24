@@ -4,4 +4,4 @@ Disallow: /dashboard
 Disallow: /notes/
 Disallow: /profile
 
-Sitemap: https://notarang.app/sitemap.xml
+Sitemap: https://bayaz.app/sitemap.xml

@@ -1,6 +1,6 @@
 {
-  "name": "Notarang",
-  "short_name": "Notarang",
+  "name": "Bayaz",
+  "short_name": "Bayaz",
   "description": "Private rich-text notes with real-time sync.",
   "start_url": "/dashboard",
   "display": "standalone",

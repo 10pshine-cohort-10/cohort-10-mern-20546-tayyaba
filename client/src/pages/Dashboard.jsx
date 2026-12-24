@@ -63,7 +63,7 @@ export default function Dashboard() {
       const data = await notesApi.exportAll();
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
-      const a = Object.assign(document.createElement('a'), { href: url, download: `notarang-${new Date().toISOString().slice(0, 10)}.json` });
+      const a = Object.assign(document.createElement('a'), { href: url, download: `bayaz-${new Date().toISOString().slice(0, 10)}.json` });
       a.click();
       URL.revokeObjectURL(url);
       toast.success(`Exported ${data.notes.length} notes`);

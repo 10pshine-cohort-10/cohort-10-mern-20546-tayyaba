@@ -1,4 +1,4 @@
--- Notarang - MySQL schema
+-- Bayaz - MySQL schema
 -- Run with: npm run db:migrate   (or paste into MySQL Workbench)
 
 CREATE TABLE IF NOT EXISTS users (

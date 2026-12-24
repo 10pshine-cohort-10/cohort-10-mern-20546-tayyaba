@@ -9,7 +9,7 @@ import { env } from './env.js';
  */
 export const logger = pino({
   level: env.logLevel,
-  base: { service: 'notarang-api', env: env.nodeEnv },
+  base: { service: 'bayaz-api', env: env.nodeEnv },
   timestamp: pino.stdTimeFunctions.isoTime,
   redact: {
     paths: [

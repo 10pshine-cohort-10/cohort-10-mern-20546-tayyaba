@@ -1,7 +1,7 @@
 {
-  "name": "notarang-server",
+  "name": "bayaz-server",
   "version": "1.0.0",
-  "description": "Notarang API: Express + MySQL + Pino + Socket.IO",
+  "description": "Bayaz API: Express + MySQL + Pino + Socket.IO",
   "type": "module",
   "main": "src/server.js",
   "scripts": {

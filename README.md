@@ -1,4 +1,4 @@
-# Notarang ✍️
+# Bayaz ✍️
 
 A full-stack notes app built for the **10Pearls internship (MERN-style track: Node.js + React + MySQL)**.
 Users sign up, log in and keep private, rich-text notes with tags, pins, colours, instant search,
@@ -180,7 +180,7 @@ The CI workflow runs the same scan when `SONAR_TOKEN` and `SONAR_HOST_URL` secre
 - Keyboard shortcuts (`/` search, `N` new note, `Ctrl+S` save, `Esc` close), skip link, focus rings,
   ARIA labels, reduced-motion support, responsive layout down to phones
 
-Replace `https://notarang.app` in `client/index.html`, `Seo.jsx`, `robots.txt` and `sitemap.xml` with your real domain when deploying.
+Replace `https://bayaz.app` in `client/index.html`, `Seo.jsx`, `robots.txt` and `sitemap.xml` with your real domain when deploying.
 
 ## Git workflow
 

@@ -53,7 +53,7 @@ describe('controllers', () => {
       noteService.exportAll.resolves({ notes: [] });
       const res = mockRes();
       await ctrl.exportNotes({ user }, res);
-      expect(res.setHeader.firstCall.args[1]).to.match(/attachment; filename="notarang-\d{4}-\d{2}-\d{2}\.json"/);
+      expect(res.setHeader.firstCall.args[1]).to.match(/attachment; filename="bayaz-\d{4}-\d{2}-\d{2}\.json"/);
     });
 
     describe('import', () => {
