@@ -1,0 +1,26 @@
+# Local infrastructure: MySQL for the app and SonarQube for code-quality scans.
+#   docker compose up -d mysql            -> database only
+#   docker compose --profile quality up -d -> database + SonarQube (http://localhost:9000)
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: inkwell_notes
+      MYSQL_USER: inkwell
+      MYSQL_PASSWORD: inkwell
+    ports: ["3306:3306"]
+    volumes: [mysql-data:/var/lib/mysql]
+
+  sonarqube:
+    image: sonarqube:community
+    profiles: ["quality"]
+    ports: ["9000:9000"]
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    volumes: [sonar-data:/opt/sonarqube/data]
+
+volumes:
+  mysql-data:
+  sonar-data:

@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /notes/
+Disallow: /profile
+
+Sitemap: https://bayaz.app/sitemap.xml
