@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
 import Logo from '../Logo';
-import { IconNotes, IconPlus, IconUser, IconLogout, IconMenu, IconTag, IconX } from '../Icons';
+import CommandPalette from '../CommandPalette';
+import { IconNotes, IconPlus, IconUser, IconLogout, IconMenu, IconTag, IconX, IconSearch, IconPin } from '../Icons';
 import { logout } from '../../store/authSlice';
 import { clearNotes, setFilter } from '../../store/notesSlice';
 import useRealtime from '../../hooks/useRealtime';
+import useHotkeys from '../../hooks/useHotkeys';
+import { TEMPLATES } from '../../utils/templates';
 import { initials } from '../../utils/format';
 
 /** Signed-in layout: sidebar navigation (collapsible on mobile) + routed content. */
@@ -18,6 +21,12 @@ export default function AppShell() {
   const navigate = useNavigate();
   const live = useRealtime(Boolean(user));
   const [open, setOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  useHotkeys({
+    // Another open dialog (such as a delete confirmation) has to be answered first.
+    'mod+k': () => setPaletteOpen(!paletteOpen && !document.querySelector('dialog[open]')),
+  });
 
   const handleLogout = async () => {
     await dispatch(logout());
@@ -31,6 +40,17 @@ export default function AppShell() {
     navigate('/dashboard');
     setOpen(false);
   };
+
+  const actions = useMemo(() => [
+    { id: 'new', label: 'New note', keywords: 'create write blank', icon: <IconPlus size={16} />, run: () => navigate('/notes/new') },
+    ...TEMPLATES.map((t) => ({
+      id: `new-${t.id}`, label: `New from template: ${t.label}`, keywords: 'create', icon: <IconNotes size={16} />,
+      run: () => navigate('/notes/new', { state: { template: t.id } }),
+    })),
+    { id: 'all', label: 'Go to all notes', keywords: 'dashboard home', icon: <IconNotes size={16} />, run: () => { dispatch(setFilter({ tag: '', pinned: 'all' })); navigate('/dashboard'); } },
+    { id: 'pinned', label: 'Show pinned notes', keywords: 'dashboard filter', icon: <IconPin size={16} />, run: () => { dispatch(setFilter({ tag: '', pinned: 'true' })); navigate('/dashboard'); } },
+    { id: 'profile', label: 'Go to profile', keywords: 'account stats', icon: <IconUser size={16} />, run: () => navigate('/profile') },
+  ], [dispatch, navigate]);
 
   return (
     <div className={`app-shell ${open ? 'nav-open' : ''}`}>
@@ -47,6 +67,10 @@ export default function AppShell() {
 
         <button type="button" className="btn btn-primary btn-block" onClick={() => { navigate('/notes/new'); setOpen(false); }}>
           <IconPlus size={16} /> New note <kbd>N</kbd>
+        </button>
+
+        <button type="button" className="btn btn-ghost btn-block palette-trigger" onClick={() => { setPaletteOpen(true); setOpen(false); }}>
+          <IconSearch size={16} /> Quick search <kbd>Ctrl K</kbd>
         </button>
 
         <nav className="side-nav">
@@ -88,6 +112,8 @@ export default function AppShell() {
       <main id="main" className="app-main" tabIndex={-1}>
         <Outlet />
       </main>
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} actions={actions} />
     </div>
   );
 }

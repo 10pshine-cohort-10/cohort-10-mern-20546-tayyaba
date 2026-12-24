@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams, useBlocker } from 'react-router-dom';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams, useBlocker } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
 import Seo from '../components/Seo';
@@ -7,11 +7,13 @@ import Spinner from '../components/Spinner';
 import TagInput from '../components/TagInput';
 import ColorPicker from '../components/ColorPicker';
 import ConfirmDialog from '../components/ConfirmDialog';
+import TemplatePicker from '../components/TemplatePicker';
 import { IconArrowLeft, IconPin, IconTrash, IconCheck, IconCopy } from '../components/Icons';
 import { createNote, updateNote, deleteNote, fetchTags } from '../store/notesSlice';
 import { notesApi } from '../api';
 import useHotkeys from '../hooks/useHotkeys';
 import { countWords, readingTime, timeAgo } from '../utils/format';
+import { applyTemplate } from '../utils/templates';
 
 // The editor bundle (TipTap/ProseMirror) is only downloaded when a note is opened.
 const RichEditor = lazy(() => import('../components/RichEditor'));
@@ -20,27 +22,49 @@ const htmlToText = (html = '') => new DOMParser().parseFromString(html.replace(/
 
 const EMPTY = { title: '', content: '', color: 'violet', isPinned: false, tags: [] };
 
+/** Pause in typing before a titled note is saved in the background. */
+const AUTOSAVE_DELAY = 1500;
+
+/**
+ * Identifies one editing session. Opening another note starts a fresh editor, while the first
+ * autosave of a new note (/notes/new -> /notes/12) carries its key along so typing is not interrupted.
+ */
+const sessionKey = (location) => location.state?.editorKey
+  ?? (location.pathname === '/notes/new' ? location.key : location.pathname);
+
 export default function NoteEditor() {
-  const { id } = useParams();
-  const isNew = !id;
+  const location = useLocation();
+  const key = sessionKey(location);
+  return <Editor key={key} editorKey={key} template={location.state?.template} />;
+}
+
+function Editor({ editorKey, template }) {
+  const { id: routeId } = useParams();
+  const [openedId] = useState(routeId);
+  const [noteId, setNoteId] = useState(openedId ? Number(openedId) : null);
+  const isNew = noteId === null;
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const tagSuggestions = useSelector((s) => s.notes.tags.map((t) => t.name));
 
-  const [note, setNote] = useState(EMPTY);
+  const [note, setNote] = useState(() => applyTemplate(EMPTY, template));
   const [original, setOriginal] = useState(EMPTY);
-  const [plain, setPlain] = useState('');
+  const [plain, setPlain] = useState(() => htmlToText(note.content));
   const [meta, setMeta] = useState(null);
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
+  const [autosaving, setAutosaving] = useState(false);
+  const [failedNote, setFailedNote] = useState(null);
   const [titleError, setTitleError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const savedId = useRef(noteId);
+  const lastSave = useRef(Promise.resolve());
 
   useEffect(() => {
     dispatch(fetchTags());
-    if (isNew) return undefined;
+    if (!openedId) return undefined;
     let cancelled = false;
-    notesApi.get(id)
+    notesApi.get(openedId)
       .then(({ note: loaded }) => {
         if (cancelled) return;
         const data = { title: loaded.title, content: loaded.content, color: loaded.color, isPinned: loaded.isPinned, tags: loaded.tags };
@@ -55,13 +79,17 @@ export default function NoteEditor() {
       })
       .finally(() => !cancelled && setLoading(false));
     return () => { cancelled = true; };
-  }, [id, isNew, dispatch, navigate]);
+  }, [openedId, dispatch, navigate]);
 
   const dirty = useMemo(() => JSON.stringify(note) !== JSON.stringify(original), [note, original]);
   const words = countWords(plain);
 
   // Warn before leaving the page with unsaved changes (in-app navigation).
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !saving && currentLocation.pathname !== nextLocation.pathname);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !saving && sessionKey(currentLocation) !== sessionKey(nextLocation));
+  const leaving = blocker.state === 'blocked';
+
+  // An autosave may finish while the "Discard changes?" prompt is open; nothing is left to discard then.
+  useEffect(() => { if (leaving && !dirty) blocker.proceed(); }, [leaving, dirty, blocker]);
 
   useEffect(() => {
     const onBeforeUnload = (e) => { if (dirty) e.preventDefault(); };
@@ -71,17 +99,61 @@ export default function NoteEditor() {
 
   const set = (patch) => setNote((n) => ({ ...n, ...patch }));
 
+  /** Saves run one after another, so a new note is created once and only updated from then on. */
+  const persist = useCallback((snapshot) => {
+    const run = async () => {
+      const id = savedId.current;
+      const res = await dispatch(id === null ? createNote(snapshot) : updateNote({ id, changes: snapshot }));
+      if (res.meta.requestStatus === 'fulfilled') {
+        savedId.current = res.payload.id;
+        setNoteId(res.payload.id);
+        setOriginal(snapshot);
+        setMeta(res.payload);
+      }
+      return res;
+    };
+    lastSave.current = lastSave.current.then(run);
+    return lastSave.current;
+  }, [dispatch]);
+
+  // A failed autosave is retried on the next edit rather than in a loop.
+  const titled = Boolean(note.title.trim());
+  const canAutosave = dirty && titled && !loading && !saving && !autosaving && !leaving && !confirmDelete && note !== failedNote;
+  useEffect(() => {
+    if (!canAutosave) return undefined;
+    const timer = setTimeout(async () => {
+      setAutosaving(true);
+      const res = await persist(note);
+      setAutosaving(false);
+      if (res.meta.requestStatus !== 'fulfilled') setFailedNote(note);
+    }, AUTOSAVE_DELAY);
+    return () => clearTimeout(timer);
+  }, [canAutosave, note, persist]);
+
+  // Once autosave has created the note, give it its own address so a refresh reopens it.
+  useEffect(() => {
+    if (noteId === null || routeId || saving || leaving) return;
+    navigate(`/notes/${noteId}`, { replace: true, state: { editorKey } });
+  }, [noteId, routeId, saving, leaving, editorKey, navigate]);
+
+  const pickTemplate = (templateId) => {
+    const next = applyTemplate(note, templateId);
+    setNote(next);
+    setPlain(htmlToText(next.content));
+    setTitleError('');
+    document.getElementById('note-title')?.focus();
+  };
+
   const save = async () => {
+    if (saving) return;
     if (!note.title.trim()) {
       setTitleError('Give your note a title');
       document.getElementById('note-title')?.focus();
       return;
     }
     setSaving(true);
-    const action = isNew ? createNote(note) : updateNote({ id: Number(id), changes: note });
-    const res = await dispatch(action);
+    const res = await persist(note);
     if (res.meta.requestStatus === 'fulfilled') {
-      setOriginal(note);
       toast.success(isNew ? 'Note created' : 'Changes saved');
       dispatch(fetchTags());
       navigate('/dashboard');
@@ -94,7 +166,8 @@ export default function NoteEditor() {
   const remove = async () => {
     setConfirmDelete(false);
     setSaving(true);
-    const res = await dispatch(deleteNote(Number(id)));
+    await lastSave.current;
+    const res = await dispatch(deleteNote(savedId.current));
     if (deleteNote.fulfilled.match(res)) {
       toast.success('Note deleted');
       navigate('/dashboard');
@@ -111,16 +184,23 @@ export default function NoteEditor() {
 
   useHotkeys({ 'mod+s': save, escape: () => navigate('/dashboard') });
 
+  const saveState = () => {
+    if (autosaving || saving) return 'Saving…';
+    if (dirty && note === failedNote) return 'Autosave failed. Press Ctrl+S to retry';
+    if (dirty) return titled ? 'Unsaved changes' : 'Add a title to autosave';
+    return <><IconCheck size={14} /> {isNew ? 'New note' : `Saved ${timeAgo(meta?.updatedAt)}`}</>;
+  };
+
   if (loading) return <Spinner fullscreen label="Opening note…" />;
 
   return (
     <div className="page editor-page">
-      <Seo title={isNew ? 'New note' : note.title || 'Edit note'} path={isNew ? '/notes/new' : `/notes/${id}`} noindex />
+      <Seo title={isNew ? 'New note' : note.title || 'Edit note'} path={isNew ? '/notes/new' : `/notes/${noteId}`} noindex />
 
       <div className="editor-topbar">
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/dashboard')}><IconArrowLeft size={16} /> Back</button>
         <span className={`save-state ${dirty ? 'is-dirty' : ''}`} aria-live="polite">
-          {dirty ? 'Unsaved changes' : <><IconCheck size={14} /> {isNew ? 'New note' : `Saved ${timeAgo(meta?.updatedAt)}`}</>}
+          {saveState()}
         </span>
         <div className="editor-actions">
           <button type="button" className={`icon-btn ${note.isPinned ? 'is-active' : ''}`} onClick={() => set({ isPinned: !note.isPinned })}
@@ -148,6 +228,8 @@ export default function NoteEditor() {
             </div>
           </div>
 
+          {!openedId && !plain.trim() && <TemplatePicker onPick={pickTemplate} />}
+
           <Suspense fallback={<Spinner label="Loading editor…" />}>
             <RichEditor content={note.content} onChange={({ html, text }) => { set({ content: html }); setPlain(text); }} />
           </Suspense>
@@ -159,7 +241,7 @@ export default function NoteEditor() {
         </div>
 
         <div className="editor-buttons">
-          <button type="button" className="btn btn-ghost" onClick={() => navigate('/dashboard')} disabled={saving}>Cancel</button>
+          <button type="button" className="btn btn-ghost" onClick={() => navigate('/dashboard')} disabled={saving}>{isNew || dirty ? 'Cancel' : 'Close'}</button>
           <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : isNew ? 'Create note' : 'Save changes'}</button>
         </div>
       </form>

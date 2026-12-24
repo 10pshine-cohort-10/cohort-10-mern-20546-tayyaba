@@ -44,4 +44,5 @@ export const IconCode = (p) => <Svg {...p}><path d="m8 7-5 5 5 5M16 7l5 5-5 5" /
 export const IconLink = (p) => <Svg {...p}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></Svg>;
 export const IconUndo = (p) => <Svg {...p}><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></Svg>;
 export const IconRedo = (p) => <Svg {...p}><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" /></Svg>;
+export const IconMic = (p) => <Svg {...p}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" /></Svg>;
 export const IconDivider = (p) => <Svg {...p}><path d="M3 12h18" /></Svg>;

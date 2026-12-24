@@ -5,9 +5,11 @@ import Placeholder from '@tiptap/extension-placeholder';
 import Highlight from '@tiptap/extension-highlight';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
+import { toast } from 'react-toastify';
+import useSpeechRecognition from '../hooks/useSpeechRecognition';
 import {
   IconBold, IconItalic, IconUnderline, IconStrike, IconHighlight, IconBullets, IconNumbers, IconTasks,
-  IconQuote, IconCode, IconLink, IconUndo, IconRedo, IconDivider,
+  IconQuote, IconCode, IconLink, IconUndo, IconRedo, IconDivider, IconMic,
 } from './Icons';
 
 const ToolButton = ({ label, active, disabled, onClick, children }) => (
@@ -17,7 +19,15 @@ const ToolButton = ({ label, active, disabled, onClick, children }) => (
   </button>
 );
 
-function Toolbar({ editor }) {
+/** Inserts a dictated phrase at the cursor, adding a space when it follows other text. */
+const insertSpeech = (editor, text) => {
+  if (!text || editor.isDestroyed) return;
+  const { from, $from } = editor.state.selection;
+  const before = $from.parent.isTextblock ? editor.state.doc.textBetween($from.start(), from) : '';
+  editor.commands.insertContent({ type: 'text', text: before && !/\s$/.test(before) ? ` ${text}` : text });
+};
+
+function Toolbar({ editor, voice }) {
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -63,6 +73,7 @@ function Toolbar({ editor }) {
         <ToolButton label="Divider" onClick={() => chain().setHorizontalRule().run()}><IconDivider size={16} /></ToolButton>
       </div>
       <div className="tool-group tool-group-end">
+        <ToolButton label={voice.listening ? 'Stop voice typing' : 'Voice typing'} active={voice.listening} onClick={voice.toggle}><IconMic size={16} /></ToolButton>
         <ToolButton label="Undo (Ctrl+Z)" disabled={!s.canUndo} onClick={() => chain().undo().run()}><IconUndo size={16} /></ToolButton>
         <ToolButton label="Redo (Ctrl+Shift+Z)" disabled={!s.canRedo} onClick={() => chain().redo().run()}><IconRedo size={16} /></ToolButton>
       </div>
@@ -93,10 +104,29 @@ export default function RichEditor({ content, onChange, placeholder = 'Start wri
     }
   }, [content, editor]);
 
+  const speech = useSpeechRecognition({ onText: (text) => insertSpeech(editor, text), onError: (message) => toast.error(message) });
+
   if (!editor) return null;
+
+  const toggleVoice = () => {
+    if (!speech.supported) {
+      toast.info('Voice typing works in Chrome and Edge. This browser does not support it.');
+    } else if (speech.listening) {
+      speech.stop();
+    } else {
+      editor.commands.focus();
+      speech.start();
+    }
+  };
+
   return (
     <div className="rich-editor">
-      <Toolbar editor={editor} />
+      <Toolbar editor={editor} voice={{ listening: speech.listening, toggle: toggleVoice }} />
+      {speech.listening && (
+        <div className="voice-bar" role="status">
+          <span className="voice-dot" /> {speech.interim || 'Listening… start speaking'}
+        </div>
+      )}
       <EditorContent editor={editor} className="editor-surface" />
     </div>
   );
